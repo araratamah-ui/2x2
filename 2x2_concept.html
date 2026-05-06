@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2×2 — ПОМЕХИ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Share+Tech+Mono&family=Unbounded:wght@400;700;900&display=swap');
+
+  :root {
+    --white: #f0ede8;
+    --black: #0a0a0a;
+    --red: #ff1a1a;
+    --static: #1a1a1a;
+    --grey: #888;
+    --dim: #333;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.04;
+    pointer-events: none;
+    z-index: 9999;
+    animation: flicker 0.15s infinite;
+  }
+
+  @keyframes flicker {
+    0%,100% { opacity: 0.04; }
+    50% { opacity: 0.06; }
+    75% { opacity: 0.03; }
+  }
+
+  /* SCANLINES */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    padding: 40px 20px;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,26,26,0.06) 0%, transparent 70%),
+      repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.015) 80px, rgba(255,255,255,0.015) 81px),
+      repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.015) 80px, rgba(255,255,255,0.015) 81px);
+  }
+
+  .static-bar {
+    position: absolute;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent 0%, var(--red) 20%, #fff 50%, var(--red) 80%, transparent 100%);
+    animation: scan 4s linear infinite;
+    opacity: 0.4;
+  }
+
+  @keyframes scan {
+    0% { top: -3px; }
+    100% { top: 100%; }
+  }
+
+  .channel-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .logo {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    font-size: clamp(80px, 18vw, 220px);
+    line-height: 0.9;
+    color: var(--white);
+    position: relative;
+    text-align: center;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .logo::before {
+    content: '2×2';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    color: var(--red);
+    clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+    transform: translateX(-4px);
+    animation: glitch1 3s infinite;
+  }
+
+  .logo::after {
+    content: '2×2';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    color: #00f5ff;
+    clip-path: polygon(0 60%, 100% 60%, 100% 75%, 0 75%);
+    transform: translateX(4px);
+    animation: glitch2 3s infinite;
+    opacity: 0.6;
+  }
+
+  @keyframes glitch1 {
+    0%,90%,100% { transform: translateX(-4px); clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%); }
+    91% { transform: translateX(8px); clip-path: polygon(0 15%, 100% 15%, 100% 45%, 0 45%); }
+    93% { transform: translateX(-8px); }
+    95% { transform: translateX(4px); clip-path: polygon(0 25%, 100% 25%, 100% 38%, 0 38%); }
+  }
+
+  @keyframes glitch2 {
+    0%,85%,100% { transform: translateX(4px); }
+    86% { transform: translateX(-10px); clip-path: polygon(0 55%, 100% 55%, 100% 80%, 0 80%); }
+    89% { transform: translateX(6px); }
+  }
+
+  .tagline {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 400;
+    font-size: clamp(14px, 2.5vw, 22px);
+    letter-spacing: 0.15em;
+    color: var(--grey);
+    margin-top: 20px;
+    text-align: center;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .tagline span { color: var(--white); }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 30px;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--dim);
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== SECTIONS ===== */
+  section {
+    padding: 100px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    font-size: clamp(32px, 6vw, 72px);
+    line-height: 1.05;
+    margin-bottom: 40px;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--red), transparent);
+    margin: 0 0 60px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ===== BIG IDEA ===== */
+  .big-idea {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .big-idea-text p {
+    font-size: 16px;
+    line-height: 1.9;
+    color: #aaa;
+    margin-bottom: 20px;
+  }
+
+  .big-idea-text p strong {
+    color: var(--white);
+    font-style: normal;
+  }
+
+  .slogan-card {
+    background: var(--static);
+    border: 1px solid #2a2a2a;
+    border-left: 3px solid var(--red);
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slogan-card::before {
+    content: '"';
+    position: absolute;
+    top: -20px; left: 20px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 120px;
+    color: var(--red);
+    opacity: 0.15;
+    line-height: 1;
+  }
+
+  .slogan-card p {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(18px, 2.5vw, 28px);
+    font-weight: 700;
+    line-height: 1.4;
+    position: relative;
+  }
+
+  .slogan-card .sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--red);
+    margin-top: 16px;
+    letter-spacing: 3px;
+  }
+
+  /* ===== VISUAL ===== */
+  .visual-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 40px;
+  }
+
+  .visual-card {
+    background: var(--static);
+    padding: 32px 28px;
+    border: 1px solid #1e1e1e;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .visual-card:hover {
+    border-color: var(--red);
+    transform: translateY(-4px);
+  }
+
+  .visual-card .icon {
+    font-size: 32px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .visual-card h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: 0.05em;
+  }
+
+  .visual-card p {
+    font-size: 13px;
+    line-height: 1.8;
+    color: #777;
+  }
+
+  /* ===== SCHEDULE ===== */
+  .schedule { padding: 100px 40px; max-width: 1200px; margin: 0 auto; }
+
+  .time-block {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 0;
+    border-bottom: 1px solid #1e1e1e;
+    transition: background 0.2s;
+  }
+
+  .time-block:hover { background: rgba(255,26,26,0.04); }
+
+  .time-slot {
+    padding: 28px 20px 28px 0;
+    border-right: 1px solid #2a2a2a;
+  }
+
+  .time-slot .time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    color: var(--red);
+    display: block;
+  }
+
+  .time-slot .days {
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  .block-info {
+    padding: 28px 0 28px 32px;
+  }
+
+  .block-info h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .block-info h3 em {
+    font-style: normal;
+    color: var(--red);
+  }
+
+  .block-info p {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.8;
+    max-width: 600px;
+  }
+
+  .block-tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--red);
+    border: 1px solid rgba(255,26,26,0.3);
+    padding: 3px 10px;
+    margin-bottom: 10px;
+  }
+
+  /* ===== VOICE ===== */
+  .voice-section { padding: 100px 40px; max-width: 1200px; margin: 0 auto; }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 40px;
+  }
+
+  .compare-table th {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 16px 24px;
+    text-align: left;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .compare-table th:nth-child(1) { color: #555; width: 40%; }
+  .compare-table th:nth-child(2) { color: var(--red); }
+
+  .compare-table td {
+    padding: 18px 24px;
+    font-size: 14px;
+    border-bottom: 1px solid #1a1a1a;
+    line-height: 1.6;
+    vertical-align: top;
+  }
+
+  .compare-table td:nth-child(1) {
+    color: #555;
+    text-decoration: line-through;
+    text-decoration-color: #444;
+  }
+
+  .compare-table td:nth-child(2) { color: var(--white); }
+
+  /* ===== ECOSYSTEM ===== */
+  .eco-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    margin-top: 40px;
+  }
+
+  .eco-card {
+    background: var(--static);
+    border: 1px solid #1e1e1e;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .eco-card:hover { border-color: rgba(255,26,26,0.4); }
+
+  .eco-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0%; height: 2px;
+    background: var(--red);
+    transition: width 0.3s ease;
+  }
+
+  .eco-card:hover::after { width: 100%; }
+
+  .eco-card .platform {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--red);
+    margin-bottom: 12px;
+  }
+
+  .eco-card h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .eco-card p {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.8;
+  }
+
+  /* ===== MANIFESTO ===== */
+  .manifesto {
+    padding: 120px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,26,26,0.03) 50%, transparent 100%);
+  }
+
+  .manifesto-text {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    font-size: clamp(28px, 5vw, 60px);
+    line-height: 1.3;
+    max-width: 900px;
+    margin: 0 auto 40px;
+  }
+
+  .manifesto-text .red { color: var(--red); }
+  .manifesto-text .dim { color: #444; }
+
+  .manifesto-sub {
+    font-size: 14px;
+    color: #555;
+    letter-spacing: 3px;
+    margin-top: 24px;
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    border-top: 1px solid #1e1e1e;
+    padding: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #444;
+    letter-spacing: 2px;
+  }
+
+  footer .logo-small {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--white);
+  }
+
+  /* ===== STATIC BADGE ===== */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,26,26,0.1);
+    border: 1px solid rgba(255,26,26,0.3);
+    padding: 8px 16px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--red);
+    margin-bottom: 60px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: pulse 1.2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.7); }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .big-idea { grid-template-columns: 1fr; gap: 40px; }
+    .visual-grid { grid-template-columns: 1fr; }
+    .eco-grid { grid-template-columns: 1fr; }
+    .time-block { grid-template-columns: 120px 1fr; }
+    section, .schedule, .voice-section, .manifesto { padding: 60px 20px; }
+    footer { flex-direction: column; gap: 16px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="static-bar"></div>
+
+  <div class="channel-tag">⬛ концепция канала · 2026</div>
+  <div class="logo">2×2</div>
+  <div class="tagline">телевидение, которое <span>не притворяется</span></div>
+  <div class="scroll-hint">↓ ЛИСТАЙ ↓</div>
+</div>
+
+<!-- BIG IDEA -->
+<div class="divider"></div>
+<section>
+  <div class="section-label">// 01 — большая идея</div>
+  <h2>МЫ НЕ<br>ВЕЩАЕМ.<br>МЫ<br>ПРОСАЧИВАЕМСЯ.</h2>
+
+  <div class="big-idea">
+    <div class="big-idea-text">
+      <p>2×2 больше не просто канал с мультиками. Это <strong>медиа-лаборатория хаоса</strong> — единственное место в российском ТВ, где помехи важнее сигнала, а статика — это и есть контент.</p>
+      <p>Мы устали от алгоритмов. От контента, который создаётся для охватов. От каналов, которые говорят «мы знаем, что тебе нужно». <strong>Мы не знаем. И это честно.</strong></p>
+      <p>Новый 2×2 — это место, где экран может сломаться в любой момент. И именно в этот момент начинается настоящее телевидение.</p>
+    </div>
+
+    <div class="slogan-card">
+      <p>«Мы не вещаем.<br>Мы просачиваемся.»</p>
+      <div class="sub">СЛОГАН · 2×2 · ПОМЕХИ</div>
+    </div>
+  </div>
+</section>
+
+<!-- VISUAL -->
+<div class="divider"></div>
+<section>
+  <div class="section-label">// 02 — визуальная идентика</div>
+  <h2>ЭСТЕТИКА<br>СЛОМАННОГО<br>ЭКРАНА</h2>
+
+  <div class="visual-grid">
+    <div class="visual-card">
+      <span class="icon">📺</span>
+      <h3>ЛОГОТИП-ГЛИТЧ</h3>
+      <p>«2×2» никогда не выглядит одинаково. Буквы разъезжаются, пикселизируются, собираются снова. Каждый эфир — новая версия логотипа.</p>
+    </div>
+    <div class="visual-card">
+      <span class="icon">🎨</span>
+      <h3>ПАЛИТРА СМЕРТИ</h3>
+      <p>Мертвенный белый. ТВ-помехи. Внезапный красный. Никаких пастельных градиентов. Только цвета, которые ты видел на сломанном телевизоре в 3 ночи.</p>
+    </div>
+    <div class="visual-card">
+      <span class="icon">📷</span>
+      <h3>ЗАСТАВКИ ЗРИТЕЛЕЙ</h3>
+      <p>Между передачами — 10-секундные видео от зрителей. Старые телефоны, найденные кассеты, сломанные веб-камеры. Никакого постпродакшна.</p>
+    </div>
+    <div class="visual-card">
+      <span class="icon">📰</span>
+      <h3>СТРОКА АБСУРДА</h3>
+      <p>Бегущая строка внизу экрана — «новости», написанные ИИ и школьниками в равных долях. Всегда рядом с реальностью. Никогда не в ней.</p>
+    </div>
+    <div class="visual-card">
+      <span class="icon">🔊</span>
+      <h3>ЗВУК-ПАРАЗИТ</h3>
+      <p>Фирменный звук канала — это помеха на частоте 432 Гц, которая длится ровно 2,2 секунды. Ты запомнишь его с первого раза.</p>
+    </div>
+    <div class="visual-card">
+      <span class="icon">🖥️</span>
+      <h3>ШРИФТ-МАШИНА</h3>
+      <p>Только моноширинные и сверхжирные. Никаких скруглённых, «дружелюбных» гарнитур. Текст на экране должен выглядеть как код экстренного вещания.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<div class="divider"></div>
+<div class="schedule">
+  <div class="section-label">// 03 — сетка вещания</div>
+  <h2>5 БЛОКОВ.<br>ОДИН<br>ХАОС.</h2>
+
+  <div class="time-block">
+    <div class="time-slot">
+      <span class="time">00:00</span>
+      <span class="days">ДО 06:00</span>
+    </div>
+    <div class="block-info">
+      <div class="block-tag">БЛОК I</div>
+      <h3><em>НОЧНОЙ СИГНАЛ</em></h3>
+      <p>Экспериментальное кино, аниме без перевода с субтитрами от нейросети (намеренно кривыми), инди-анимация со всего мира. Никакой рекламы. Только статика между сериями.</p>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-slot">
+      <span class="time">06:00</span>
+      <span class="days">ДО 10:00</span>
+    </div>
+    <div class="block-info">
+      <div class="block-tag">БЛОК II</div>
+      <h3><em>УТРО СЛОМАЛОСЬ</em></h3>
+      <p>Пародия на утреннее шоу. Ведущие не знают расписание. Гости приходят не в свой эфир. Иногда включается тест-таблица и играет музыка из Windows 98.</p>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-slot">
+      <span class="time">10:00</span>
+      <span class="days">ДО 16:00</span>
+    </div>
+    <div class="block-info">
+      <div class="block-tag">БЛОК III</div>
+      <h3><em>АРХИВ</em></h3>
+      <p>Культовые мультсериалы — но один эпизод в неделю комментирует живой зритель из студии, как Mystery Science Theater. Без монтажа. В прямом эфире.</p>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-slot">
+      <span class="time">16:00</span>
+      <span class="days">ДО 22:00</span>
+    </div>
+    <div class="block-info">
+      <div class="block-tag">БЛОК IV — КЛЮЧЕВОЙ</div>
+      <h3><em>ЛАБОРАТОРИЯ</em></h3>
+      <p>«Питч за 90 секунд» — зрители присылают идеи мультов, лучшие пилотируют в эфире за 3 месяца. «Переозвучка» — классические сцены озвучивают стендаперы, дети и GPT. «2×2 Инди» — российская авторская анимация, которую нигде больше не покажут.</p>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-slot">
+      <span class="time">22:00</span>
+      <span class="days">ДО 00:00</span>
+    </div>
+    <div class="block-info">
+      <div class="block-tag">БЛОК V — ПРАЙМ</div>
+      <h3><em>ПРАЙМ ХАОС</em></h3>
+      <p>Флагманские шоу. Формат меняется каждый сезон. Первый сезон — «Мёртвый эфир»: ток-шоу, где обсуждают вещи, которых уже нет — флеш-игры, DVD-меню, ICQ, форумы с аватарками 100×100.</p>
+    </div>
+  </div>
+</div>
+
+<!-- VOICE -->
+<div class="divider"></div>
+<div class="voice-section">
+  <div class="section-label">// 04 — tone of voice</div>
+  <h2>КАК МЫ<br>ГОВОРИМ</h2>
+
+  <table class="compare-table">
+    <tr>
+      <th>БЫЛО</th>
+      <th>СТАЛО</th>
+    </tr>
+    <tr>
+      <td>Иронично-молодёжный</td>
+      <td>Абсурдно-честный</td>
+    </tr>
+    <tr>
+      <td>«Мы крутые, смотри на нас»</td>
+      <td>«Мы странные, и это не лечится»</td>
+    </tr>
+    <tr>
+      <td>Заигрывает с субкультурами</td>
+      <td>Сам является субкультурой</td>
+    </tr>
+    <tr>
+      <td>Реагирует на тренды</td>
+      <td>Создаёт контртренды</td>
+    </tr>
+    <tr>
+      <td>Пытается нравиться всем</td>
+      <td>Нравится тем, кому нравится</td>
+    </tr>
+    <tr>
+      <td>Говорит голосом маркетолога</td>
+      <td>Говорит как умный друг, не спавший двое суток</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ECOSYSTEM -->
+<div class="divider"></div>
+<section>
+  <div class="section-label">// 05 — цифровая экосистема</div>
+  <h2>ЗА ПРЕДЕЛАМИ<br>ЭКРАНА</h2>
+
+  <div class="eco-grid">
+    <div class="eco-card">
+      <div class="platform">TELEGRAM</div>
+      <h3>Канал «ПОМЕХИ»</h3>
+      <p>Ежедневный абсурдный дайджест. Мемы, которые непонятно откуда. Голосования «что поставить в 3 ночи». Иногда — просто статика.</p>
+    </div>
+    <div class="eco-card">
+      <div class="platform">САЙТ</div>
+      <h3>Кладбище пилотов</h3>
+      <p>Все старые выпуски + шоу, которые не взлетели, но их можно смотреть. Архив без иерархии. Алгоритм не выбирает — выбираешь ты.</p>
+    </div>
+    <div class="eco-card">
+      <div class="platform">ОТКРЫТЫЙ ПИТЧИНГ</div>
+      <h3>Сделай своё шоу</h3>
+      <p>Раз в квартал — форма на сайте. Любой может подать заявку на мульт или шоу. Лучшие попадают в эфир. Без звонков, связей и агентов.</p>
+    </div>
+    <div class="eco-card">
+      <div class="platform">ИНТЕРНЕТ-РАДИО</div>
+      <h3>2×2 FM</h3>
+      <p>Играют саундтреки из мультов, городские легенды в записи на диктофон и белый шум. Треклист не публикуется. Никогда.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MANIFESTO -->
+<div class="manifesto">
+  <div class="badge">МАНИФЕСТ КАНАЛА</div>
+  <div class="manifesto-text">
+    2×2 — это не то,<br>
+    что ты смотришь <span class="dim">фоном.</span><br>
+    Это то, что ты включаешь,<br>
+    когда хочешь почувствовать,<br>
+    что мир немного <span class="red">сломан.</span><br>
+    <span class="dim">И это нормально.</span>
+  </div>
+  <div class="manifesto-sub">ПОМЕХИ · СИГНАЛ · 2×2 · 2026</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo-small">2×2</div>
+  <div>ПОМЕХИ — КОНЦЕПЦИЯ КАНАЛА · 2026</div>
+  <div>МЫ НЕ ВЕЩАЕМ</div>
+</footer>
+
+</body>
+</html>
